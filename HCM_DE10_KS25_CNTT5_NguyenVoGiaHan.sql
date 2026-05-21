@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS company;
 USE company;
 
@@ -16,7 +15,6 @@ CREATE TABLE Insurance_Packages (
     package_name VARCHAR(100) NOT NULL,
     max_limit INT NOT NULL CHECK (max_limit > 0),
     base_premium INT NOT NULL CHECK (base_premium > 0),
-    -- Sửa đổi: Thêm CHECK ràng buộc tên chứa các từ khóa theo yêu cầu đề bài
     CONSTRAINT chk_package_name CHECK (
 		package_name LIKE '%Sức khỏe%' OR 
         package_name LIKE '%Ô tô%' OR 
@@ -96,39 +94,39 @@ INSERT INTO Claim_Processing_Log (log_id,claim_id,action_detail,recorded_at,proc
 
 
 
--- Câu 1: Tăng phí bảo hiểm cơ bản 15% cho max_limit > 500.000.000
+-- Câu 1
 UPDATE Insurance_Packages
 SET base_premium = base_premium * 1.15
 WHERE max_limit > 500000000;
 
--- Câu 2: Xóa nhật ký trước ngày 2025-06-20
+-- Câu 2
 DELETE FROM Claim_Processing_Log WHERE recorded_at < '2025-06-20';
 
 
--- Câu 1: Hợp đồng 'Active' kết thúc trong năm 2026
+-- Câu 1
 SELECT * FROM Policies 
 WHERE status = 'Active' AND end_date BETWEEN '2026-01-01 00:00:00' AND '2026-12-31 23:59:59';
 
--- Câu 2: Khách hàng tên 'Hoang', tham gia từ năm 2025 đến nay
+-- Câu 2
 SELECT full_name, email
 FROM Customers
 WHERE full_name LIKE '%Hoang%' AND join_date >= '2025-01-01';
 
--- Câu 3: Lấy 3 dòng tiền bồi thường cao thứ 2, 3, 4 (bỏ qua dòng cao nhất)
+-- Câu 3
 SELECT claim_amount 
 FROM Claims
 ORDER BY claim_amount DESC
 LIMIT 3 OFFSET 1;
 
 
--- Câu 1: Hiển thị cả hợp đồng chưa có yêu cầu bồi thường (Dùng Left Join với Claims)
+-- Câu 1
 SELECT c.full_name, i.package_name, p.start_date, s.claim_amount
 FROM Customers c
 INNER JOIN Policies p ON c.customer_id = p.customer_id
 INNER JOIN Insurance_Packages i ON i.package_id = p.package_id
 LEFT JOIN Claims s ON s.policy_id = p.policy_id;
 
--- Câu 2: Tổng số tiền bồi thường đã chi trả (status = 'Approved') > 50.000.000 theo từng khách hàng
+-- Câu 2
 SELECT c.full_name, SUM(s.claim_amount) AS total_approved_amount
 FROM Customers c 
 INNER JOIN Policies p ON p.customer_id = c.customer_id
@@ -137,7 +135,7 @@ WHERE s.status = 'Approved'
 GROUP BY c.customer_id, c.full_name
 HAVING SUM(s.claim_amount) > 50000000;
 
--- Câu 3: Gói bảo hiểm có số lượng khách hàng đăng ký nhiều nhất
+-- Câu 3
 SELECT i.package_name, COUNT(p.policy_id) AS total_policies
 FROM Insurance_Packages i
 LEFT JOIN Policies p ON i.package_id = p.package_id
@@ -145,12 +143,11 @@ GROUP BY i.package_id, i.package_name
 ORDER BY total_policies DESC
 LIMIT 1;
 
-----------------------------------
 
--- Câu 1: Tạo Composite Index tên idx_policy_status_date
+-- Câu 1
 CREATE INDEX idx_policy_status_date ON Policies (status, start_date);
 
--- Câu 2: Tạo View vw_customer_summary
+-- Câu 2
 CREATE OR REPLACE VIEW vw_customer_summary AS 
 SELECT 
     c.full_name, 
@@ -161,11 +158,10 @@ LEFT JOIN Policies p ON p.customer_id = c.customer_id
 LEFT JOIN Insurance_Packages i ON i.package_id = p.package_id
 GROUP BY c.customer_id, c.full_name;
 
--- Kiểm tra View
 SELECT * FROM vw_customer_summary;
 
 
--- Câu 1: Tự động ghi log khi một yêu cầu bồi thường chuyển trạng thái sang 'Approved'
+-- Câu 1
 DELIMITER //
 CREATE TRIGGER trg_after_claim_approved
 AFTER UPDATE ON Claims
@@ -197,7 +193,7 @@ END //
 DELIMITER ;
 
 
--- Câu 1: Kiểm tra hạn mức yêu cầu bồi thường (sp_check_claim_limit)
+-- Câu 1
 DELIMITER //
 CREATE PROCEDURE sp_check_claim_limit (
     IN p_claim_id VARCHAR(10),
@@ -223,7 +219,7 @@ END //
 DELIMITER ;
 
 
--- Câu 2: Viết Stored Procedure sp_cancel_policy để hủy một hợp đồng bảo hiểm sử dụng Transaction
+-- Câu 2
 DELIMITER //
 CREATE PROCEDURE sp_cancel_policy (
     IN p_policy_id VARCHAR(10),
